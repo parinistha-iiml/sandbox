@@ -1,0 +1,21 @@
+type,id,name,category,pack,price,rating,reviews,emoji
+staple,M1,MooFresh Toned Milk,Milk,1 L,56,4.3,3100,🥛
+staple,M2,DairyDay Toned Milk,Milk,1 L,55,4.2,2700,🥛
+staple,M3,Pure Pail Toned Milk,Milk,1 L,57,4.3,2400,🥛
+staple,B1,Bakewell Sandwich Bread,Bread,400 g,42,4.2,1900,🍞
+staple,B2,Golden Crust White Bread,Bread,400 g,40,4.1,2200,🍞
+staple,B3,Daily Loaf Soft Bread,Bread,400 g,43,4.3,1600,🍞
+staple,E1,Farm Basket Eggs,Eggs,6 pcs,52,4.3,1500,🥚
+staple,E2,Sunnyside Brown Eggs,Eggs,6 pcs,54,4.2,1300,🥚
+staple,E3,Henhouse Classic Eggs,Eggs,6 pcs,50,4.2,1700,🥚
+staple,O1,FreshPick Onions,Onions,1 kg,40,4.1,2600,🧅
+staple,O2,Mandi Direct Onions,Onions,1 kg,38,4.0,2900,🧅
+staple,O3,GreenCart Onions,Onions,1 kg,42,4.2,2100,🧅
+impulse,I1,Crunchy Masala Chips,Snacks,90 g,30,4.4,5200,🍟
+impulse,I2,Velvet Milk Chocolate,Chocolate,100 g,99,4.5,4100,🍫
+impulse,I3,Frosty Vanilla Ice Cream,Ice cream,500 ml,180,4.4,2800,🍨
+impulse,I4,FizzUp Cola,Cold drink,750 ml,45,4.3,3600,🥤
+impulse,I5,QuickNoods Masala Noodles,Instant food,4-pack,56,4.3,4400,🍜
+impulse,I6,ChocoChip Cookies,Biscuits,150 g,40,4.2,3000,🍪
+impulse,I7,Volt Energy Drink,Energy drink,250 ml,110,4.1,1500,⚡
+impulse,I8,Crispy Frozen Samosas,Frozen snacks,12 pcs,120,4.2,1200,🥟

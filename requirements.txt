@@ -1,0 +1,9 @@
+openai>=1.40
+anthropic>=0.34
+python-dotenv
+pandas
+numpy
+matplotlib
+statsmodels
+streamlit==1.67.0
+psycopg[binary]>=3.1
