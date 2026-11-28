@@ -56,6 +56,18 @@ See **SHARE_LINK.md**: a participant-only link that shows just the two tasks.
 ## 6. After the runs
 Go to the **Data** tab → **Download results.zip** and send it over. Then the slides, script and doc can be filled with the real numbers.
 
+
+## Mac: first run
+1. Unzip the folder (double-click the zip). Move the folder somewhere normal, e.g. Documents, not Downloads.
+2. Double-click `start_mac.command`.
+3. If macOS says it **can't be opened / can't check it for malware**:
+   - Click **Done** (not Move to Trash).
+   - Open **System Settings → Privacy & Security**, scroll down, click **Open Anyway** next to "start_mac.command", then confirm.
+   - On older macOS: right-click the file → **Open** → **Open**.
+4. If it says **"you do not have permission"**: open Terminal, type `chmod +x ` (with a space), drag the file into the window, press Enter, and try again.
+5. No Python? The window will tell you. Install it from python.org (macOS installer), then double-click again.
+6. Terminal alternative (always works): open Terminal, type `cd ` and drag the folder in, press Enter, then run `bash start_mac.command`.
+
 ## If something goes wrong
 | You see | Fix |
 |---|---|

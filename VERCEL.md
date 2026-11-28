@@ -11,6 +11,12 @@
 - AI runs stay on the laptop: Vercel stops any function after about 5 minutes, and a full run takes much longer.
 - No API key goes to Vercel. Only `DATABASE_URL`.
 
+## If the site shows 404 or "the build isn't working"
+- Almost always: **Root Directory is not `web`**. Vercel → Project → Settings → Build and Deployment → Root Directory → `web` → Save → Deployments → ⋯ → Redeploy.
+- Framework Preset: **Other**. Leave Build Command and Output Directory empty (`web/vercel.json` sets them).
+- `web/public/index.html` must be on GitHub (run `python build_web.py`, then commit it).
+- Build OK but answers don't save: `DATABASE_URL` is missing in Vercel, or you added it after deploying (redeploy).
+
 ## Steps (about 10 minutes)
 1. **GitHub**: make a new **private** repo and upload the whole folder.
    - `.gitignore` already keeps out `api_key.env`, `results/` and `human/`. Double-check `api_key.env` is NOT on GitHub.

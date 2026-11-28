@@ -34,12 +34,37 @@ ID_RE = re.compile(r"^[A-Za-z0-9]{1,6}$")
 ORDER_RE = re.compile(r"ORDER\s*[:=]\s*\**\s*([0-9][0-9,]*\.?[0-9]*)", re.I)
 
 
+def _url():
+    """The Neon connection string. Accepts the names Vercel's Neon integration uses, and cleans
+    common copy-paste slips: surrounding quotes, or the "psql '...'" wrapper Neon shows."""
+    for name in ("DATABASE_URL", "POSTGRES_URL", "NEON_DATABASE_URL", "DATABASE_URL_UNPOOLED"):
+        u = (os.environ.get(name) or "").strip()
+        if u:
+            if u.startswith("psql"):
+                u = u[4:].strip()
+            return u.strip("'\"").strip(), name
+    return "", None
+
+
+class DBError(Exception):
+    pass
+
+
 def _db():
-    import psycopg
-    url = (os.environ.get("DATABASE_URL") or "").strip()
+    try:
+        import psycopg
+    except Exception as e:
+        raise DBError(f"psycopg not installed: check web/requirements.txt ({str(e)[:80]})")
+    url, name = _url()
     if not url:
-        raise RuntimeError("DATABASE_URL is not set in Vercel")
-    conn = psycopg.connect(url, autocommit=True, connect_timeout=20)
+        raise DBError("DATABASE_URL is not set in Vercel (Settings > Environment Variables, tick Production, "
+                      "then Redeploy)")
+    if not url.startswith(("postgres://", "postgresql://")):
+        raise DBError(f"{name} doesn't look like a Postgres URL (it should start with postgresql://)")
+    try:
+        conn = psycopg.connect(url, autocommit=True, connect_timeout=20)
+    except Exception as e:
+        raise DBError("could not connect to the database: " + str(e).split("\n")[0].replace(url, "[url]")[:160])
     conn.execute(SCHEMA)
     return conn
 
@@ -136,7 +161,15 @@ class handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
-        margin = parse_qs(urlparse(self.path).query).get("margin", [""])[0]
+        q = parse_qs(urlparse(self.path).query)
+        if "check" in q:   # /api/study?check=1  -> is the database reachable? (never shows the URL)
+            try:
+                with _db() as c:
+                    n = c.execute("select count(*) from human_bakery").fetchone()[0]
+                return self._json(200, {"ok": True, "env_var": _url()[1], "bakery_rows": n})
+            except Exception as e:
+                return self._json(200, {"ok": False, "problem": str(e)[:300]})
+        margin = q.get("margin", [""])[0]
         if margin not in ("high", "low"):
             return self._json(400, {"error": "margin must be high or low"})
         try:
@@ -153,5 +186,9 @@ class handler(BaseHTTPRequestHandler):
             self._json(200, {"ok": True})
         except (ValueError, KeyError, TypeError, json.JSONDecodeError) as e:
             self._json(400, {"error": str(e)[:100]})
-        except Exception:
-            self._json(500, {"error": "could not save, please try again"})
+        except DBError as e:
+            print("DB problem:", e)                     # shows in Vercel > Logs
+            self._json(500, {"error": str(e)[:300]})
+        except Exception as e:
+            print("Save failed:", repr(e)[:300])
+            self._json(500, {"error": "could not save: " + str(e)[:200]})
