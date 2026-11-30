@@ -45,3 +45,25 @@ This rewrites `web/public/index.html`. Commit + push; Vercel redeploys on its ow
 - `/?task=bakery`: go straight to the bakery (still saves)
 - `/?task=bakery&demo=1&arm=trend&margin=high`: demo with the Instagram post, **nothing saved**
 - On the laptop: `python serve_web.py`, then open http://localhost:8000 (same page; it saves to Neon if DATABASE_URL is set, otherwise demo only). The app's 🥐 Bakery tab shows a preview too.
+
+## Run the AI player online (`/ai.html`)
+A password-protected page that plays AI games on Vercel and saves them to Neon. No laptop needed.
+
+1. Vercel → Settings → Environment Variables, add (tick Production):
+   - `SCMCFP` = your Groq key
+   - `AI_PASSWORD` = a password you choose (needed to start any run; protects your Groq quota)
+   - `DATABASE_URL` is already there from the study page
+2. Push the code (including the `web/lib` folder) → Vercel redeploys. Or Deployments → ⋯ → Redeploy.
+3. Open `https://<your-site>.vercel.app/ai.html`
+   - The chips at the top should all be yellow ✓ (Groq key, Database, Password set).
+   - Pick Bakery / Newsvendor / Zipcart, models, settings → Start.
+4. Keep the tab open while it runs. Each game is one short request and is saved the moment it finishes.
+   Use "First run number" = 10 next time to add new games instead of repeating 0–9.
+5. Results: the laptop app's Results tab (or `python run.py analyze`) picks these up automatically
+   (files named `bakery_web_…`, `newsvendor_web_…`, `cart_web_…`).
+
+Notes
+- Test first with a `mock:` model: free, nothing saved.
+- Groq's free limit (~200K tokens/day per model) still applies; the page shows an estimate and warns if you go over.
+- `web/lib` is a copy of `sandbox/` made by `python build_web.py`. Edit `sandbox/`, rerun the build, commit both.
+- The page is not linked from the study page and tells search engines not to index it, but anyone with the link can see it. Only the password lets them run anything.

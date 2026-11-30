@@ -3,6 +3,7 @@
   "framework": null,
   "outputDirectory": "public",
   "functions": {
-    "api/study.py": { "maxDuration": 30 }
+    "api/study.py": { "maxDuration": 30 },
+    "api/ai.py": { "maxDuration": 300, "includeFiles": "lib/**" }
   }
 }

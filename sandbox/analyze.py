@@ -71,6 +71,9 @@ def newsvendor():
         df["order"] = df["reply"].map(extract_number)
     if os.path.exists(hum_path):  # columns: margin, order  (optional: initial_order, ai_advice, final_order)
         h = pd.read_csv(hum_path)
+        if h.empty:  # header only (e.g. synced from a database with no answers yet)
+            h = None
+    if os.path.exists(hum_path) and h is not None:
         h["model"], h["style"] = "human:Humans", "human"
         # answers given with a last-week cue belong to the cue test; older ones are the no-cue control
         h["mode"] = np.where(h["last_week"].notna(), "cue", "one_shot") if "last_week" in h else "one_shot"
@@ -86,6 +89,7 @@ def newsvendor():
             w.groupby("margin").woa.describe().to_csv(f"{OUT}/newsvendor_weight_of_advice.csv")
             print("  Weight of advice (humans):\n", w.groupby("margin").woa.median().round(2).to_string())
 
+    df["order"] = pd.to_numeric(df["order"], errors="coerce")
     df = df.dropna(subset=["order"])
     one = df[df["mode"] == "one_shot"]
     if len(one):
@@ -161,7 +165,9 @@ def _cue_analysis(cue):
       t > 0  : orders more when told the product is trending (trend chasing)
     """
     cue["trend"] = cue["trend"].astype(str).str.lower().isin(["true", "1", "1.0"])
-    cue["last_week"] = cue["last_week"].astype(float)
+    cue["last_week"] = pd.to_numeric(cue["last_week"], errors="coerce")
+    cue["order"] = pd.to_numeric(cue["order"], errors="coerce")
+    cue = cue.dropna(subset=["order", "last_week"])  # unreadable / cut-off replies are left out
     out = []
     for (m, sty), g in cue.groupby(["model", "style"]):
         if len(g) < 4 or g.last_week.std() == 0:

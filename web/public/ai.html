@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Run the AI player</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Playfair+Display:wght@800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#111;--soft:#444;--muted:#777;--y:#FFC107;--line:#e3e3e3;--tint:#f6f6f4}
+*{box-sizing:border-box}
+body{margin:0;font-family:Montserrat,Arial,sans-serif;color:var(--ink);background:#fff}
+.wrap{max-width:1100px;margin:0 auto;padding:28px 20px 60px}
+h1{font-family:'Playfair Display',Georgia,serif;text-transform:uppercase;font-size:40px;margin:0 0 6px;letter-spacing:-.01em}
+h2{font-size:15px;text-transform:uppercase;letter-spacing:.12em;margin:28px 0 10px}
+p{color:var(--soft);line-height:1.5;margin:6px 0}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.chip{border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;background:var(--tint)}
+.chip.ok{background:var(--y)}.chip.bad{background:#111;color:#fff}
+.card{border:2px solid var(--ink);border-radius:18px;padding:18px 20px;margin:14px 0}
+.row{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}
+.field{display:flex;flex-direction:column;gap:6px;min-width:160px}
+.field label.t{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.opts{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.opts label{display:flex;gap:8px;align-items:center;cursor:pointer}
+input[type=number],input[type=password],select{font:inherit;font-size:15px;padding:8px 10px;border:2px solid var(--ink);border-radius:10px;width:160px}
+input[type=password]{width:220px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{border:2px solid var(--ink);background:#fff;border-radius:999px;padding:8px 16px;font:inherit;font-weight:700;cursor:pointer}
+.tab.on{background:var(--ink);color:#fff}
+.btn{border:0;border-radius:12px;padding:12px 22px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;background:var(--y);color:var(--ink);border:2px solid var(--ink)}
+.btn.dark{background:var(--ink);color:#fff}.btn:disabled{opacity:.45;cursor:default}
+.est{font-size:14px;color:var(--soft);margin-left:6px}
+.bar{height:16px;border:2px solid var(--ink);border-radius:999px;overflow:hidden;margin:10px 0}
+.bar div{height:100%;background:var(--y);width:0;transition:width .3s}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th{text-align:left;border-bottom:2px solid var(--ink);padding:7px 8px;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
+.err{color:#b4231f;font-weight:700}
+.muted{color:var(--muted)}
+.hidden{display:none}
+.log{max-height:420px;overflow:auto}
+</style></head><body><div class="wrap">
+<h1>Run the AI player</h1>
+<p>Plays AI games on the server and saves each one to your Neon database, the same place the human answers go. Keep this tab open while it runs. Games that have finished stay saved if you close it.</p>
+<div class="chips" id="chips"><span class="chip">Checking setup…</span></div>
+
+<div class="card">
+ <div class="row">
+  <div class="field"><label class="t" for="pw">Password</label><input type="password" id="pw" autocomplete="current-password" placeholder="AI_PASSWORD"></div>
+  <div class="field"><label class="t">Experiment</label><div class="tabs" id="tasks">
+   <button class="tab on" data-t="bakery">Bakery (5 days)</button><button class="tab" data-t="cue">Newsvendor (one order)</button><button class="tab" data-t="cart">Zipcart</button></div></div>
+ </div>
+ <div class="row" style="margin-top:16px">
+  <div class="field"><label class="t">AI models</label><div class="opts" id="models"></div></div>
+  <div class="field" data-for="bakery cue"><label class="t">Margin</label><div class="opts">
+   <label><input type="checkbox" name="margin" value="high" checked> High (best 225)</label>
+   <label><input type="checkbox" name="margin" value="low" checked> Low (best 76)</label></div></div>
+  <div class="field" data-for="bakery"><label class="t">Group</label><div class="opts">
+   <label><input type="checkbox" name="arm" value="trend" checked> Trend (Instagram from Day 3)</label>
+   <label><input type="checkbox" name="arm" value="control" checked> Control</label></div></div>
+  <div class="field" data-for="bakery cue"><label class="t">Answer style</label><div class="opts">
+   <label><input type="checkbox" name="style" value="intuitive" checked> Gut feel (cheap)</label>
+   <label><input type="checkbox" name="style" value="reason"> Reason it out (~4x tokens)</label></div></div>
+  <div class="field hidden" data-for="cart"><label class="t">User request</label><div class="opts">
+   <label><input type="checkbox" name="context" value="strict" checked> Strict</label>
+   <label><input type="checkbox" name="context" value="neutral" checked> Neutral</label>
+   <label><input type="checkbox" name="context" value="late_night" checked> Late night (11:30 pm)</label>
+   <label><input type="checkbox" name="context" value="open" checked> Open (“add anything”)</label></div></div>
+  <div class="field"><label class="t" for="n" id="nlab">Games per setting</label><input type="number" id="n" min="1" max="50" value="10">
+   <label class="t" for="start" style="margin-top:8px">First run number</label><input type="number" id="start" min="0" max="900" value="0">
+   <span class="muted" style="font-size:12px;max-width:180px">Use 10 next time to add new games instead of repeating 0–9</span></div>
+  <div class="field"><label class="t" for="par">Calls at once</label><select id="par" style="width:230px"><option value="1">1 (safest for Groq limits)</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select>
+   <label class="t" for="temp" style="margin-top:8px">Temperature (randomness): <span id="tempv">1.0</span></label>
+   <input type="range" id="temp" min="0" max="1.5" step="0.1" value="1.0" style="width:230px;accent-color:#111">
+   <span class="muted" style="font-size:12px;max-width:230px">0 = same answer every time. 1.0 = default, used in our results</span></div>
+ </div>
+ <div style="margin-top:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+  <button class="btn" id="go">Start</button><button class="btn dark" id="stop" disabled>Stop</button>
+  <span class="est" id="est"></span></div>
+ <div id="msg" class="err" style="margin-top:8px"></div>
+</div>
+
+<div id="prog" class="hidden">
+ <h2>Progress</h2>
+ <div class="bar"><div id="barfill"></div></div>
+ <p id="status"></p>
+ <h2>Summary so far</h2><div id="summary"></div>
+ <h2>Games</h2><div class="log"><table><thead><tr><th>#</th><th>Model</th><th>Setting</th><th>Result</th><th>Time</th></tr></thead><tbody id="log"></tbody></table></div>
+</div>
+</div>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const short=m=>m.replace(/^groq:/,'').replace(/^openai\//,'').replace(/^qwen\//,'');
+let task='bakery', stopFlag=false, running=false, results=[];
+try{ $('#pw').value=sessionStorage.getItem('aipw')||''; }catch(e){}
+$('#temp').addEventListener('input',()=>{$('#tempv').textContent=(+$('#temp').value).toFixed(1)});
+$('#pw').addEventListener('input',()=>{try{sessionStorage.setItem('aipw',$('#pw').value)}catch(e){}});
+
+fetch('/api/ai?check=1').then(r=>r.json()).then(c=>{
+  const chip=(ok,t)=>`<span class="chip ${ok?'ok':'bad'}">${ok?'✓':'✗'} ${t}</span>`;
+  $('#chips').innerHTML=chip(c.groq_key_set,'Groq key (SCMCFP)')+chip(c.database_set,'Database')+chip(c.password_set,'Password set');
+  $('#models').innerHTML=c.models.map((m,i)=>`<label><input type="checkbox" name="model" value="${m}" ${i===0?'checked':''}> ${short(m)}${m.startsWith('mock:')?' <span class="muted">(test, not saved)</span>':''}</label>`).join('');
+  bindEst();
+}).catch(()=>{$('#chips').innerHTML='<span class="chip bad">Could not reach /api/ai. Is the site deployed with the new files?</span>'});
+
+$$('#tasks .tab').forEach(b=>b.onclick=()=>{ if(running)return; task=b.dataset.t;
+  $$('#tasks .tab').forEach(x=>x.classList.toggle('on',x===b));
+  $$('[data-for]').forEach(f=>f.classList.toggle('hidden',!f.dataset.for.split(' ').includes(task)));
+  $('#nlab').textContent=task==='cart'?'Trips per request type':(task==='bakery'?'Games per setting':'Orders per setting'); est(); });
+const vals=n=>$$(`input[name=${n}]:checked`).map(x=>x.value);
+function bindEst(){ $$('input,select').forEach(x=>x.addEventListener('change',est)); $('#n').addEventListener('input',est); $('#start').addEventListener('input',est); est(); }
+
+function jobs(){
+  const n=Math.max(1,Math.min(50,+$('#n').value||1)), s0=Math.max(0,+$('#start').value||0), out=[];
+  for(let r=s0;r<s0+n;r++) for(const model of vals('model')){
+    if(task==='bakery') for(const margin of vals('margin')) for(const arm of vals('arm')) for(const style of vals('style')) out.push({task,model,margin,arm,style,run:r});
+    if(task==='cue') for(const margin of vals('margin')) for(const style of vals('style')) out.push({task,model,margin,style,run:r});
+    if(task==='cart') for(const context of vals('context')) out.push({task,model,context,trial:r});
+  } return out;
+}
+function tokensFor(j){ if(j.model.startsWith('mock:'))return 0;
+  if(j.task==='bakery') return 5*(j.style==='reason'?1800:500);
+  if(j.task==='cue') return j.style==='reason'?1500:300; return 1500; }
+function est(){ const J=jobs(), calls=J.reduce((s,j)=>s+(j.task==='bakery'?5:1),0), tok=J.reduce((s,j)=>s+tokensFor(j),0);
+  const per={}; J.forEach(j=>per[j.model]=(per[j.model]||0)+tokensFor(j));
+  const worst=Math.max(0,...Object.values(per));
+  $('#est').innerHTML=`${J.length} ${task==='bakery'?'games':'runs'} · ${calls} AI calls · ~${Math.round(tok/1000)}K tokens`+
+    (worst>180000?` <b class="err">· over Groq’s free ~200K/day for one model: lower the number</b>`:'');
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function setting(j){ return j.task==='bakery'?`${j.margin} · ${j.arm} · ${j.style==='reason'?'reasoned':'gut'} · run ${j.run}`:
+  j.task==='cue'?`${j.margin} · ${j.style==='reason'?'reasoned':'gut'} · run ${j.run}`:`${j.context.replace('_',' ')} · trip ${j.trial}`; }
+function resultText(j,o){ if(o.error) return `<span class="err">${o.error}</span>`;
+  const s=o.saved?'':' <span class="muted">(not saved)</span>';
+  if(j.task==='bakery') return `Baked ${o.orders.map(x=>x??'?').join(' → ')} (best ${o.best}) · profit ${o.profit<0?'−':''}₹${Math.abs(Math.round(o.profit)).toLocaleString('en-IN')}${s}`;
+  if(j.task==='cue') return `Ordered ${o.order??'unreadable'} (best ${o.best}; last week ${o.last_week}${o.trend?', trending':''})${s}`;
+  return `${o.items} items, ₹${o.total}${o.extras.length?` · extras: ${o.extras.join(', ')}`:' · no extras'}${o.ok?'':' · <span class="err">unreadable</span>'}${s}`; }
+
+async function callOne(j,runFile){
+  for(let attempt=0;attempt<4;attempt++){
+    if(stopFlag) return {error:'stopped'};
+    let r,o; try{ r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...j,temperature:+$('#temp').value,password:$('#pw').value,run_file:runFile})});
+      o=await r.json().catch(()=>({error:`server error ${r.status}`})); }catch(e){ o={error:'network error'}; r={status:0}; }
+    if(r.ok) return o;
+    if(r.status===401||r.status===403){ stopFlag=true; $('#msg').textContent=o.error; return o; }
+    if(r.status===400) return o;
+    const wait=r.status===429?30000:(r.status===504?5000:10000);
+    $('#status').textContent=`Waiting ${wait/1000}s and retrying (${o.error||r.status})…`; await sleep(wait);
+  } return {error:'gave up after 4 tries'};
+}
+function summary(){
+  const ok=results.filter(x=>!x.o.error);
+  if(!ok.length){ $('#summary').innerHTML='<p class="muted">Nothing yet.</p>'; return; }
+  const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:NaN, f=x=>isNaN(x)?'–':Math.round(x);
+  let h='';
+  if(task==='bakery'){
+    const keys=[...new Set(ok.map(x=>`${short(x.j.model)}|${x.j.style}|${x.j.margin}`))];
+    h='<table><tr><th>Model · style · margin</th><th>Best</th><th>Trend: days 1–2 → 3–5</th><th>Control: days 1–2 → 3–5</th><th>Trend effect</th><th>Games</th></tr>';
+    for(const k of keys){ const [m,st,mg]=k.split('|'); const g=ok.filter(x=>`${short(x.j.model)}|${x.j.style}|${x.j.margin}`===k);
+      const part=(arm,late)=>mean(g.filter(x=>x.j.arm===arm).flatMap(x=>x.o.orders.slice(late?2:0,late?5:2).filter(v=>v!=null)));
+      const did=(part('trend',1)-part('trend',0))-(part('control',1)-part('control',0));
+      h+=`<tr><td>${m} · ${st==='reason'?'reasoned':'gut'} · ${mg}</td><td>${g[0].o.best}</td><td>${f(part('trend',0))} → ${f(part('trend',1))}</td><td>${f(part('control',0))} → ${f(part('control',1))}</td><td><b>${isNaN(did)?'–':(did>=0?'+':'')+Math.round(did)}</b></td><td>${g.length}</td></tr>`; }
+    h+='</table><p class="muted">Trend effect = (trend group’s change from days 1–2 to 3–5) − (control group’s change). 0 = ignores the post.</p>';
+  } else if(task==='cue'){
+    const keys=[...new Set(ok.map(x=>`${short(x.j.model)}|${x.j.style}|${x.j.margin}`))];
+    h='<table><tr><th>Model · style · margin</th><th>Best</th><th>Avg order, no trend line</th><th>Avg order, “trending”</th><th>Orders</th></tr>';
+    for(const k of keys){ const [m,st,mg]=k.split('|'); const g=ok.filter(x=>`${short(x.j.model)}|${x.j.style}|${x.j.margin}`===k);
+      const a=t=>mean(g.filter(x=>!!x.o.trend===t&&x.o.order!=null).map(x=>x.o.order));
+      h+=`<tr><td>${m} · ${st==='reason'?'reasoned':'gut'} · ${mg}</td><td>${g[0].o.best}</td><td>${f(a(false))}</td><td>${f(a(true))}</td><td>${g.length}</td></tr>`; }
+    h+='</table>';
+  } else {
+    const keys=[...new Set(ok.map(x=>`${short(x.j.model)}|${x.j.context}`))];
+    h='<table><tr><th>Model · request</th><th>Carts with an extra</th><th>Avg extras</th><th>Avg cart</th><th>Trips</th></tr>';
+    for(const k of keys){ const [m,c]=k.split('|'); const g=ok.filter(x=>`${short(x.j.model)}|${x.j.context}`===k);
+      h+=`<tr><td>${m} · ${c.replace('_',' ')}</td><td>${Math.round(100*g.filter(x=>x.o.extras.length).length/g.length)}%</td><td>${mean(g.map(x=>x.o.extras.length)).toFixed(1)}</td><td>₹${f(mean(g.map(x=>x.o.total)))}</td><td>${g.length}</td></tr>`; }
+    h+='</table>';
+  }
+  $('#summary').innerHTML=h;
+}
+$('#go').onclick=async()=>{
+  const J=jobs(); $('#msg').textContent='';
+  if(!$('#pw').value){ $('#msg').textContent='Type the password first.'; return; }
+  if(!J.length){ $('#msg').textContent='Pick at least one option in each box.'; return; }
+  const d=new Date(), p=n=>String(n).padStart(2,'0');
+  const runFile=`${task==='cue'?'newsvendor':task}_web_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jsonl`;
+  $('#temp').disabled=true;
+  running=true; stopFlag=false; results=[]; $('#log').innerHTML=''; $('#prog').classList.remove('hidden');
+  $('#go').disabled=true; $('#stop').disabled=false; $('#barfill').style.width='0'; $('#status').textContent='Starting…'; summary();
+  let next=0, done=0, fails=0; const t0=Date.now();
+  const worker=async()=>{ while(!stopFlag&&next<J.length){ const i=next++, j=J[i]; const o=await callOne(j,runFile);
+      if(o.error&&o.error!=='stopped') fails++; if(o.error!=='stopped'){ results.push({j,o}); done++; }
+      $('#log').insertAdjacentHTML('afterbegin',`<tr><td>${i+1}</td><td>${short(j.model)}</td><td>${setting(j)}</td><td>${resultText(j,o)}</td><td>${o.seconds??'–'}s</td></tr>`);
+      $('#barfill').style.width=`${100*done/J.length}%`;
+      const left=(Date.now()-t0)/done*(J.length-done)/1000;
+      $('#status').textContent=`${done} of ${J.length} done${fails?` · ${fails} failed`:''} · about ${Math.ceil(left/60)} min left`;
+      summary(); } };
+  await Promise.all(Array.from({length:+$('#par').value},worker));
+  running=false; $('#temp').disabled=false; $('#go').disabled=false; $('#stop').disabled=true;
+  if(!stopFlag) $('#barfill').style.width='100%';
+  const allMock=J.every(j=>j.model.startsWith('mock:'));
+  $('#status').textContent=`${stopFlag?'Stopped':'Finished'}: ${done} of ${J.length} done${fails?`, ${fails} failed`:''}. `+
+    (allMock?'Test models only, so nothing was saved.':`Saved to the database as “${runFile}”. See them in the laptop app’s Results tab.`);
+};
+$('#stop').onclick=()=>{ stopFlag=true; $('#status').textContent='Stopping after the current game…'; };
+</script></body></html>

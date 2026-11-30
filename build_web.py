@@ -9,7 +9,8 @@ Handy links for the video / testing:
   /?task=bakery&demo=1               nothing is saved (screen-share demo)
   /?task=bakery&arm=trend&margin=high   force a version (only with demo=1)
 
-Run after changing products or wording:   python build_web.py
+Run after changing products, wording or any AI code:   python build_web.py
+(it also copies sandbox/*.py into web/lib for the Run AI page, web/public/ai.html)
 """
 import json
 import os
@@ -94,6 +95,17 @@ box-shadow:0 10px 24px rgba(74,44,23,.25);animation:pop .5s ease}
 .big-profit{font-family:'Playfair Display',Georgia,serif;font-size:40px;font-weight:700;text-align:center;margin:6px 0}
 .demo{background:var(--rose);color:#fff;text-align:center;font-size:12px;font-weight:700;padding:4px}
 """
+
+
+def copy_ai_code():
+    """The Run AI page (web/api/ai.py) plays games with the same code as the laptop app."""
+    import shutil
+    dst = "web/lib/sandbox"
+    shutil.rmtree(dst, ignore_errors=True)
+    os.makedirs(dst)
+    open(os.path.join(dst, "__init__.py"), "w").write("# copied from ../../sandbox by build_web.py: edit the original\n")
+    for f in ("llm.py", "bakery.py", "newsvendor.py", "qcommerce.py"):
+        shutil.copy(os.path.join("sandbox", f), os.path.join(dst, f))
 
 
 def build():
@@ -270,6 +282,7 @@ document.getElementById('bubble').textContent='Merci! That was quite a week at t
 document.getElementById('qty').addEventListener('keydown',e=>{{if(e.key==='Enter')bakeNow()}});
 if(Q.get('task')==='bakery'||FD)startBakery();
 </script></body></html>"""
+    copy_ai_code()
     os.makedirs("web/public", exist_ok=True)
     with open("web/public/index.html", "w", encoding="utf-8") as fh:
         fh.write(html)

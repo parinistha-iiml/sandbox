@@ -14,10 +14,17 @@ import re
 import time
 import json
 
-from dotenv import load_dotenv
+try:
+    from dotenv import load_dotenv
+    load_dotenv("api_key.env")  # the file where you paste your Groq key (SCMCFP=...)
+    load_dotenv()
+except ImportError:  # on Vercel keys come from environment variables
+    pass
 
-load_dotenv("api_key.env")  # the file where you paste your Groq key (SCMCFP=...)
-load_dotenv()
+# Shorter waits on Vercel, where one request must finish within a few minutes
+SDK_RETRIES = int(os.environ.get("LLM_SDK_RETRIES", 8))
+CALL_RETRIES = int(os.environ.get("LLM_RETRIES", 6))
+CALL_TIMEOUT = float(os.environ.get("LLM_TIMEOUT", 120))
 
 OPENAI_COMPAT = {
     "openai": (None, "OPENAI_API_KEY"),
@@ -51,13 +58,14 @@ def _client(provider):
             raise RuntimeError(f"No API key for {provider}. Put it in the api_key.env file "
                                f"({'SCMCFP=...' if provider == 'groq' else OPENAI_COMPAT[provider][1] + '=...'})")
         # max_retries: the SDK waits as the server's retry-after header says when we hit a rate limit
-        c = OpenAI(api_key=key, base_url=base, max_retries=8, timeout=120)
+        c = OpenAI(api_key=key, base_url=base, max_retries=SDK_RETRIES, timeout=CALL_TIMEOUT)
     _clients[provider] = c
     return c
 
 
-def chat(model_spec, system, user, temperature=1.0, max_tokens=2000, retries=6):
+def chat(model_spec, system, user, temperature=1.0, max_tokens=2000, retries=None):
     """Send one prompt, return the reply text."""
+    retries = retries or CALL_RETRIES
     provider, model = model_spec.split(":", 1)
     if provider == "mock":
         return _mock(model, user)
