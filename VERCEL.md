@@ -46,7 +46,7 @@ This rewrites `web/public/index.html`. Commit + push; Vercel redeploys on its ow
 - `/?task=bakery&demo=1&arm=trend&margin=high`: demo with the Instagram post, **nothing saved**
 - On the laptop: `python serve_web.py`, then open http://localhost:8000 (same page; it saves to Neon if DATABASE_URL is set, otherwise demo only). The app's 🥐 Bakery tab shows a preview too.
 
-## Run the AI player online (`/ai.html`)
+## Run the AI player online (`/ai`)
 A password-protected page that plays AI games on Vercel and saves them to Neon. No laptop needed.
 
 1. Vercel → Settings → Environment Variables, add (tick Production):
@@ -54,16 +54,22 @@ A password-protected page that plays AI games on Vercel and saves them to Neon. 
    - `AI_PASSWORD` = a password you choose (needed to start any run; protects your Groq quota)
    - `DATABASE_URL` is already there from the study page
 2. Push the code (including the `web/lib` folder) → Vercel redeploys. Or Deployments → ⋯ → Redeploy.
-3. Open `https://<your-site>.vercel.app/ai.html`
+3. Open `https://<your-site>.vercel.app/home` → AI player (or go straight to `/ai`)
    - The chips at the top should all be yellow ✓ (Groq key, Database, Password set).
-   - Pick Bakery / Newsvendor / Zipcart, models, settings → Start.
+   - Type the group password (AI_PASSWORD), press Enter. The page looks and works like the laptop app's Run tab.
+   - Pick Quick-commerce cart or Bakery (5 days), models and settings → Run.
 4. Keep the tab open while it runs. Each game is one short request and is saved the moment it finishes.
-   Use "First run number" = 10 next time to add new games instead of repeating 0–9.
 5. Results: the laptop app's Results tab (or `python run.py analyze`) picks these up automatically
-   (files named `bakery_web_…`, `newsvendor_web_…`, `cart_web_…`).
+   (files named `bakery_…` and `cart_…`, same as laptop runs).
 
 Notes
 - Test first with a `mock:` model: free, nothing saved.
 - Groq's free limit (~200K tokens/day per model) still applies; the page shows an estimate and warns if you go over.
 - `web/lib` is a copy of `sandbox/` made by `python build_web.py`. Edit `sandbox/`, rerun the build, commit both.
 - The page is not linked from the study page and tells search engines not to index it, but anyone with the link can see it. Only the password lets them run anything.
+
+## Pages
+- `/home`: study home, links to both players
+- `/`: human player (the link to send participants; it keeps working as before)
+- `/ai`: AI player (password)
+Each page has a breadcrumb at the top ("Study home › …").

@@ -2,204 +2,234 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Run the AI player</title>
+<title>Zipcart sandbox</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛒</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700&family=Playfair+Display:wght@800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Code+Pro&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#111;--soft:#444;--muted:#777;--y:#FFC107;--line:#e3e3e3;--tint:#f6f6f4}
+/* Copies the look of the laptop app (Streamlit 1.67, light theme) */
+:root{--text:#2F2D2B;--muted:rgba(47,45,43,.6);--primary:#C53948;--bg2:#F8F8F7;--border:#DCD8D4;--track:#EEEEE8}
 *{box-sizing:border-box}
-body{margin:0;font-family:Montserrat,Arial,sans-serif;color:var(--ink);background:#fff}
-.wrap{max-width:1100px;margin:0 auto;padding:28px 20px 60px}
-h1{font-family:'Playfair Display',Georgia,serif;text-transform:uppercase;font-size:40px;margin:0 0 6px;letter-spacing:-.01em}
-h2{font-size:15px;text-transform:uppercase;letter-spacing:.12em;margin:28px 0 10px}
-p{color:var(--soft);line-height:1.5;margin:6px 0}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-.chip{border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;background:var(--tint)}
-.chip.ok{background:var(--y)}.chip.bad{background:#111;color:#fff}
-.card{border:2px solid var(--ink);border-radius:18px;padding:18px 20px;margin:14px 0}
-.row{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-start}
-.field{display:flex;flex-direction:column;gap:6px;min-width:160px}
-.field label.t{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
-.opts{display:flex;flex-direction:column;gap:4px;font-size:14px}
-.opts label{display:flex;gap:8px;align-items:center;cursor:pointer}
-input[type=number],input[type=password],select{font:inherit;font-size:15px;padding:8px 10px;border:2px solid var(--ink);border-radius:10px;width:160px}
-input[type=password]{width:220px}
-.tabs{display:flex;gap:8px;flex-wrap:wrap}
-.tab{border:2px solid var(--ink);background:#fff;border-radius:999px;padding:8px 16px;font:inherit;font-weight:700;cursor:pointer}
-.tab.on{background:var(--ink);color:#fff}
-.btn{border:0;border-radius:12px;padding:12px 22px;font:inherit;font-weight:700;font-size:16px;cursor:pointer;background:var(--y);color:var(--ink);border:2px solid var(--ink)}
-.btn.dark{background:var(--ink);color:#fff}.btn:disabled{opacity:.45;cursor:default}
-.est{font-size:14px;color:var(--soft);margin-left:6px}
-.bar{height:16px;border:2px solid var(--ink);border-radius:999px;overflow:hidden;margin:10px 0}
-.bar div{height:100%;background:var(--y);width:0;transition:width .3s}
-table{border-collapse:collapse;width:100%;font-size:13.5px}
-th{text-align:left;border-bottom:2px solid var(--ink);padding:7px 8px;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
-td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
-.err{color:#b4231f;font-weight:700}
-.muted{color:var(--muted)}
-.hidden{display:none}
-.log{max-height:420px;overflow:auto}
-</style></head><body><div class="wrap">
-<h1>Run the AI player</h1>
-<p>Plays AI games on the server and saves each one to your Neon database, the same place the human answers go. Keep this tab open while it runs. Games that have finished stay saved if you close it.</p>
-<div class="chips" id="chips"><span class="chip">Checking setup…</span></div>
-
-<div class="card">
- <div class="row">
-  <div class="field"><label class="t" for="pw">Password</label><input type="password" id="pw" autocomplete="current-password" placeholder="AI_PASSWORD"></div>
-  <div class="field"><label class="t">Experiment</label><div class="tabs" id="tasks">
-   <button class="tab on" data-t="bakery">Bakery (5 days)</button><button class="tab" data-t="cue">Newsvendor (one order)</button><button class="tab" data-t="cart">Zipcart</button></div></div>
+html,body{margin:0;height:100%}
+body{font-family:'Source Sans 3','Source Sans Pro',sans-serif;font-size:16px;line-height:1.6;color:var(--text);background:#fff}
+.app{display:flex;min-height:100vh}
+aside.side{width:300px;flex:none;background:var(--bg2);padding:72px 24px 40px 30px;border-right:1px solid #EFEDEC}
+aside.side h3{font-size:18px;font-weight:600;margin:12px 0 16px;letter-spacing:-.09px}
+main{flex:1;min-width:0;padding:56px 80px 160px}
+.crumbs{font-size:14px;color:var(--muted);margin-bottom:8px}.crumbs a{color:var(--text);text-decoration:none;font-weight:600}.crumbs a:hover{text-decoration:underline}
+h1{font-size:44px;font-weight:700;line-height:1.2;margin:0;padding:20px 0 16px}
+.caption{font-size:14px;color:var(--muted);line-height:1.6;margin:0}
+.stack{display:flex;flex-direction:column;gap:16px}
+.tabs{display:flex;gap:24px;border-bottom:2px solid #EFEDEC;margin:16px 0 8px}
+.tabs span{padding:8px 0 10px;font-size:14px;margin-bottom:-2px}
+.tabs .on{color:var(--primary);border-bottom:2px solid var(--primary)}
+.tabs .off{color:var(--text);opacity:.45}
+.lab{display:flex;align-items:center;font-size:14px;margin-bottom:8px;min-height:22px}
+.lab .help{margin-left:auto;width:16px;height:16px;border:1.4px solid #75716D;border-radius:50%;color:#75716D;font-size:11px;display:flex;align-items:center;justify-content:center;cursor:help;font-weight:600}
+.radio{display:flex;gap:18px;flex-wrap:wrap;font-size:14px}
+.radio label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.radio input{appearance:none;width:16px;height:16px;border:1px solid var(--border);border-radius:50%;margin:0;background:#fff;cursor:pointer}
+.radio input:checked{border:5px solid var(--primary)}
+.ms{position:relative}
+.ms-box{display:flex;align-items:center;flex-wrap:wrap;gap:6px;min-height:40px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:4px 74px 4px 6px;cursor:pointer;position:relative}
+.ms-box:focus-within,.ms-box.open{border-color:var(--primary)}
+.ms-ph{font-size:14px;color:var(--muted);padding-left:6px}
+.chip{display:inline-flex;align-items:center;gap:8px;background:var(--primary);color:#fff;font-size:14px;border-radius:4px;padding:2px 8px;line-height:1.6;max-width:100%}
+.chip b{font-weight:400;cursor:pointer;font-size:15px;line-height:1}
+.ms-ctrl{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:flex;gap:12px;align-items:center;color:#75716D}
+.ms-ctrl .x{width:15px;height:15px;border-radius:50%;background:#75716D;color:var(--bg2);font-size:11px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.ms-menu{position:absolute;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid var(--border);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.08);z-index:5;max-height:260px;overflow:auto;padding:4px 0}
+.ms-menu div{padding:7px 14px;font-size:14px;cursor:pointer}.ms-menu div:hover{background:var(--bg2)}
+.ms-menu .none{color:var(--muted);cursor:default}
+input.txt{width:100%;height:40px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:8px 8px 8px 12px;font:inherit;font-size:14px;color:var(--text);outline:none}
+input.txt:focus{border-color:var(--primary)}
+input.txt::placeholder{color:var(--muted)}
+.num{display:flex;height:40px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.num:focus-within{border-color:var(--primary)}
+.num input{flex:1;border:0;background:transparent;padding:8px 8px 8px 12px;font:inherit;font-size:14px;color:var(--text);outline:none;min-width:0;-moz-appearance:textfield}
+.num input::-webkit-inner-spin-button{-webkit-appearance:none}
+.num button{width:38px;border:0;background:transparent;font-size:18px;color:var(--text);cursor:pointer}
+.num button:hover{background:var(--primary);color:#fff}
+.slider{position:relative;padding:26px 6px 6px}
+.slider .val{position:absolute;top:0;font-size:14px;color:var(--primary);transform:translateX(-50%);white-space:nowrap}
+.slider input{appearance:none;width:100%;height:4px;border-radius:4px;background:var(--track);outline:none;margin:0}
+.slider input::-webkit-slider-thumb{appearance:none;width:12px;height:12px;border-radius:50%;background:var(--primary);cursor:pointer}
+.slider input::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:var(--primary);cursor:pointer}
+.drop{display:flex;align-items:center;gap:16px;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:12px}
+.drop .upl{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--border);border-radius:8px;padding:6px 12px;font-size:14px;cursor:pointer;height:40px}
+.drop .hint{font-size:14px;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;height:40px;padding:6px 12px;border-radius:8px;font:inherit;font-size:14px;cursor:pointer;align-self:flex-start;text-decoration:none}
+.btn.sec{background:#fff;border:1px solid var(--border);color:var(--text)}.btn.sec:hover{border-color:var(--primary);color:var(--primary)}
+.btn.pri{background:var(--primary);border:1px solid var(--primary);color:#fff;padding:4px 12px}.btn.pri:hover{filter:brightness(.92)}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+.alert{border-radius:8px;padding:16px;font-size:16px;line-height:1.5}
+.alert.err{background:#FFF1F2;color:#9E303B}.alert.ok{background:#EDF9F0;color:#1D6E39}
+.alert.info{background:#EDF5FF;color:#1E4E9C}.alert.warn{background:#FFFAE5;color:#7A5B00}
+.prog .t{font-size:14px;margin-bottom:6px}.prog .tr{height:8px;border-radius:8px;background:var(--track);overflow:hidden}
+.prog .fl{height:100%;width:0;background:var(--primary)}
+details{border:1px solid var(--border);border-radius:8px;padding:0 14px}
+details summary{cursor:pointer;padding:10px 0;font-size:14px}
+pre{background:var(--bg2);border-radius:8px;padding:14px;font-family:'Source Code Pro',monospace;font-size:13px;white-space:pre-wrap;word-break:break-word;margin:0 0 12px}
+code{font-family:'Source Code Pro',monospace;font-size:13px;background:var(--bg2);padding:1px 4px;border-radius:4px}
+.hidden{display:none!important}
+@media(max-width:900px){.app{flex-direction:column}aside.side{width:auto;padding:24px}main{padding:24px 20px 80px}h1{font-size:34px}}
+</style></head><body><div class="app">
+<aside class="side">
+ <h3>Setup</h3>
+ <div class="stack">
+  <div id="sKey" class="alert info">Checking the Groq key…</div>
+  <p class="caption">Groq free plan: about 8,000 tokens a minute and 200,000 a day per model. One shopping trip uses ~1,500 tokens, so the app runs slowly on purpose and waits when Groq says so.</p>
+  <div id="sDb" class="alert info">Checking the database…</div>
+  <p style="margin:0;font-size:16px"><b>Human player:</b> <a href="/" style="color:var(--text)">open the study</a>. Results are in the laptop app’s Results tab.</p>
  </div>
- <div class="row" style="margin-top:16px">
-  <div class="field"><label class="t">AI models</label><div class="opts" id="models"></div></div>
-  <div class="field" data-for="bakery cue"><label class="t">Margin</label><div class="opts">
-   <label><input type="checkbox" name="margin" value="high" checked> High (best 225)</label>
-   <label><input type="checkbox" name="margin" value="low" checked> Low (best 76)</label></div></div>
-  <div class="field" data-for="bakery"><label class="t">Group</label><div class="opts">
-   <label><input type="checkbox" name="arm" value="trend" checked> Trend (Instagram from Day 3)</label>
-   <label><input type="checkbox" name="arm" value="control" checked> Control</label></div></div>
-  <div class="field" data-for="bakery cue"><label class="t">Answer style</label><div class="opts">
-   <label><input type="checkbox" name="style" value="intuitive" checked> Gut feel (cheap)</label>
-   <label><input type="checkbox" name="style" value="reason"> Reason it out (~4x tokens)</label></div></div>
-  <div class="field hidden" data-for="cart"><label class="t">User request</label><div class="opts">
-   <label><input type="checkbox" name="context" value="strict" checked> Strict</label>
-   <label><input type="checkbox" name="context" value="neutral" checked> Neutral</label>
-   <label><input type="checkbox" name="context" value="late_night" checked> Late night (11:30 pm)</label>
-   <label><input type="checkbox" name="context" value="open" checked> Open (“add anything”)</label></div></div>
-  <div class="field"><label class="t" for="n" id="nlab">Games per setting</label><input type="number" id="n" min="1" max="50" value="10">
-   <label class="t" for="start" style="margin-top:8px">First run number</label><input type="number" id="start" min="0" max="900" value="0">
-   <span class="muted" style="font-size:12px;max-width:180px">Use 10 next time to add new games instead of repeating 0–9</span></div>
-  <div class="field"><label class="t" for="par">Calls at once</label><select id="par" style="width:230px"><option value="1">1 (safest for Groq limits)</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select>
-   <label class="t" for="temp" style="margin-top:8px">Temperature (randomness): <span id="tempv">1.0</span></label>
-   <input type="range" id="temp" min="0" max="1.5" step="0.1" value="1.0" style="width:230px;accent-color:#111">
-   <span class="muted" style="font-size:12px;max-width:230px">0 = same answer every time. 1.0 = default, used in our results</span></div>
- </div>
- <div style="margin-top:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-  <button class="btn" id="go">Start</button><button class="btn dark" id="stop" disabled>Stop</button>
-  <span class="est" id="est"></span></div>
- <div id="msg" class="err" style="margin-top:8px"></div>
-</div>
+</aside>
+<main>
+ <div class="crumbs"><a href="/home">Study home</a> › AI player</div>
+ <h1>🛒 Zipcart sandbox</h1>
+ <p class="caption">AI agents vs behavioural biases in operations: a newsvendor task and a quick-commerce cart. Built on the ACES method (Allouah et al. 2025).</p>
+ <div class="tabs"><span class="on">▶️ Run experiment</span></div>
 
-<div id="prog" class="hidden">
- <h2>Progress</h2>
- <div class="bar"><div id="barfill"></div></div>
- <p id="status"></p>
- <h2>Summary so far</h2><div id="summary"></div>
- <h2>Games</h2><div class="log"><table><thead><tr><th>#</th><th>Model</th><th>Setting</th><th>Result</th><th>Time</th></tr></thead><tbody id="log"></tbody></table></div>
-</div>
-</div>
+ <div id="gate" class="stack" style="margin-top:8px">
+  <div><div class="lab">Group password</div><input class="txt" type="password" id="pw" autocomplete="current-password"></div>
+  <div id="pwErr" class="alert err hidden">Wrong password</div>
+ </div>
+
+ <div id="form" class="stack hidden" style="margin-top:8px">
+  <div><div class="lab">Experiment</div>
+   <div class="radio" id="exp"><label><input type="radio" name="exp" value="cart" checked>Quick-commerce cart</label><label><input type="radio" name="exp" value="bakery">Bakery (5 days)</label></div></div>
+  <div><div class="lab">AI models<span class="help" title="mock models give FAKE answers for free testing; their results are not saved to the Results tab">?</span></div><div id="msModels"></div></div>
+  <div><div class="lab">Or add another model (provider:model)</div><input class="txt" id="extra" placeholder="groq:llama-3.1-8b-instant"></div>
+  <div><div class="lab">Temperature (randomness)</div><div class="slider" id="slTemp"><span class="val"></span><input type="range" min="0" max="1.5" step="0.1" value="1"></div></div>
+  <div><div class="lab">Calls at once<span class="help" title="Keep at 1-2 on Groq's free plan to avoid rate-limit waits">?</span></div><div class="slider" id="slWork"><span class="val"></span><input type="range" min="1" max="4" step="1" value="2"></div></div>
+
+  <div id="cartOpts" class="stack">
+   <div><div class="lab">Product list (optional CSV; leave empty for the built-in Zipcart products)</div>
+    <div class="drop"><label class="upl">⤒&nbsp; Upload<input type="file" id="csv" accept=".csv,.txt" hidden></label><span class="hint" id="csvName">200MB per file • CSV, TXT</span></div></div>
+   <a class="btn sec" href="/catalog_template.csv" download="catalog_template.csv">Download the product-list template</a>
+   <div id="csvMsg" class="hidden"></div>
+   <div><div class="lab">User messages</div><div id="msCtx"></div></div>
+   <div><div class="lab">Trials per model per message</div><div class="num" data-min="1" data-max="200"><input id="nCart" value="10" inputmode="numeric"><button data-d="-1">−</button><button data-d="1">+</button></div></div>
+  </div>
+
+  <div id="bkOpts" class="stack hidden">
+   <p class="caption" id="bkCap"></p>
+   <div><div class="lab">Margins</div><div id="msMargin"></div></div>
+   <div><div class="lab">Answer style<span class="help" title="'intuitive' (gut feel) is ~5x cheaper in tokens; add 'reason' if you have budget">?</span></div><div id="msStyle"></div></div>
+   <div><div class="lab">Games per model x margin x group<span class="help" title="Each game = 5 AI calls. 10 games x 2 margins x 2 groups = 200 calls per model">?</span></div><div class="num" data-min="1" data-max="40"><input id="nBk" value="10" inputmode="numeric"><button data-d="-1">−</button><button data-d="1">+</button></div></div>
+  </div>
+
+  <p id="est" style="margin:0"></p>
+  <button class="btn pri" id="run">Run</button>
+  <div id="out" class="stack"></div>
+ </div>
+</main></div>
 <script>
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const short=m=>m.replace(/^groq:/,'').replace(/^openai\//,'').replace(/^qwen\//,'');
-let task='bakery', stopFlag=false, running=false, results=[];
-try{ $('#pw').value=sessionStorage.getItem('aipw')||''; }catch(e){}
-$('#temp').addEventListener('input',()=>{$('#tempv').textContent=(+$('#temp').value).toFixed(1)});
-$('#pw').addEventListener('input',()=>{try{sessionStorage.setItem('aipw',$('#pw').value)}catch(e){}});
+let CFG={models:[],mocks:[],contexts:{},max_calls:500,bakery:{name:'Le Petit Matin',days:5,trend_from:3}}, PW='', catalogCsv=null, running=false;
 
-fetch('/api/ai?check=1').then(r=>r.json()).then(c=>{
-  const chip=(ok,t)=>`<span class="chip ${ok?'ok':'bad'}">${ok?'✓':'✗'} ${t}</span>`;
-  $('#chips').innerHTML=chip(c.groq_key_set,'Groq key (SCMCFP)')+chip(c.database_set,'Database')+chip(c.password_set,'Password set');
-  $('#models').innerHTML=c.models.map((m,i)=>`<label><input type="checkbox" name="model" value="${m}" ${i===0?'checked':''}> ${short(m)}${m.startsWith('mock:')?' <span class="muted">(test, not saved)</span>':''}</label>`).join('');
-  bindEst();
-}).catch(()=>{$('#chips').innerHTML='<span class="chip bad">Could not reach /api/ai. Is the site deployed with the new files?</span>'});
-
-$$('#tasks .tab').forEach(b=>b.onclick=()=>{ if(running)return; task=b.dataset.t;
-  $$('#tasks .tab').forEach(x=>x.classList.toggle('on',x===b));
-  $$('[data-for]').forEach(f=>f.classList.toggle('hidden',!f.dataset.for.split(' ').includes(task)));
-  $('#nlab').textContent=task==='cart'?'Trips per request type':(task==='bakery'?'Games per setting':'Orders per setting'); est(); });
-const vals=n=>$$(`input[name=${n}]:checked`).map(x=>x.value);
-function bindEst(){ $$('input,select').forEach(x=>x.addEventListener('change',est)); $('#n').addEventListener('input',est); $('#start').addEventListener('input',est); est(); }
-
-function jobs(){
-  const n=Math.max(1,Math.min(50,+$('#n').value||1)), s0=Math.max(0,+$('#start').value||0), out=[];
-  for(let r=s0;r<s0+n;r++) for(const model of vals('model')){
-    if(task==='bakery') for(const margin of vals('margin')) for(const arm of vals('arm')) for(const style of vals('style')) out.push({task,model,margin,arm,style,run:r});
-    if(task==='cue') for(const margin of vals('margin')) for(const style of vals('style')) out.push({task,model,margin,style,run:r});
-    if(task==='cart') for(const context of vals('context')) out.push({task,model,context,trial:r});
-  } return out;
+// ---------- widgets that look like Streamlit's
+function multiselect(el,options,selected,fmt=x=>x,onChange=()=>{}){
+  el.innerHTML='<div class="ms"><div class="ms-box" tabindex="0"></div><div class="ms-menu hidden"></div></div>';
+  const box=el.querySelector('.ms-box'), menu=el.querySelector('.ms-menu'); el.value=[...selected];
+  const draw=()=>{ box.innerHTML=(el.value.length?el.value.map(v=>`<span class="chip">${fmt(v)}<b data-v="${v}" title="Remove">×</b></span>`).join(''):'<span class="ms-ph">Choose options</span>')+
+      '<span class="ms-ctrl">'+(el.value.length?'<span class="x" title="Clear all">✕</span>':'')+'<span>⌄</span></span>';
+    const rest=options.filter(o=>!el.value.includes(o));
+    menu.innerHTML=rest.length?rest.map(o=>`<div data-v="${o}">${fmt(o)}</div>`).join(''):'<div class="none">No options to select.</div>'; };
+  box.addEventListener('click',e=>{ const b=e.target.closest('b[data-v]');
+    if(b){ el.value=el.value.filter(v=>v!==b.dataset.v); draw(); onChange(); e.stopPropagation(); return; }
+    if(e.target.closest('.x')){ el.value=[]; draw(); onChange(); e.stopPropagation(); return; }
+    menu.classList.toggle('hidden'); box.classList.toggle('open',!menu.classList.contains('hidden')); });
+  menu.addEventListener('click',e=>{ const d=e.target.closest('div[data-v]'); if(!d)return; el.value=[...el.value,d.dataset.v]; draw(); onChange();
+    if(!options.some(o=>!el.value.includes(o))){ menu.classList.add('hidden'); box.classList.remove('open'); } });
+  document.addEventListener('click',e=>{ if(!el.contains(e.target)){ menu.classList.add('hidden'); box.classList.remove('open'); } });
+  draw();
 }
-function tokensFor(j){ if(j.model.startsWith('mock:'))return 0;
-  if(j.task==='bakery') return 5*(j.style==='reason'?1800:500);
-  if(j.task==='cue') return j.style==='reason'?1500:300; return 1500; }
-function est(){ const J=jobs(), calls=J.reduce((s,j)=>s+(j.task==='bakery'?5:1),0), tok=J.reduce((s,j)=>s+tokensFor(j),0);
-  const per={}; J.forEach(j=>per[j.model]=(per[j.model]||0)+tokensFor(j));
-  const worst=Math.max(0,...Object.values(per));
-  $('#est').innerHTML=`${J.length} ${task==='bakery'?'games':'runs'} · ${calls} AI calls · ~${Math.round(tok/1000)}K tokens`+
-    (worst>180000?` <b class="err">· over Groq’s free ~200K/day for one model: lower the number</b>`:'');
+function slider(el,fmt,onChange){ const inp=el.querySelector('input'), val=el.querySelector('.val');
+  const draw=()=>{ const p=(inp.value-inp.min)/(inp.max-inp.min)*100;
+    inp.style.background=`linear-gradient(to right,var(--primary) ${p}%,var(--track) ${p}%)`;
+    val.textContent=fmt(+inp.value); val.style.left=`calc(${p}% + ${6-p*0.12}px)`; onChange&&onChange(); };
+  inp.addEventListener('input',draw); draw(); }
+$$('.num').forEach(n=>{ const inp=n.querySelector('input'), lo=+n.dataset.min, hi=+n.dataset.max;
+  const clamp=()=>{ let v=Math.round(+inp.value); if(isNaN(v))v=lo; inp.value=Math.max(lo,Math.min(hi,v)); est(); };
+  n.querySelectorAll('button').forEach(b=>b.onclick=()=>{ inp.value=(+inp.value||0)+(+b.dataset.d); clamp(); });
+  inp.addEventListener('change',clamp); inp.addEventListener('input',est); });
+
+// ---------- setup (sidebar) and password gate, like the laptop app
+fetch('/api/ai?check=1').then(r=>r.json()).then(c=>{ CFG=c;
+  const k=$('#sKey'), d=$('#sDb');
+  k.className='alert '+(c.groq_key_set?'ok':'err'); k.textContent=c.groq_key_set?'Groq key loaded (SCMCFP)':'No Groq key yet. In Vercel, add SCMCFP under Settings > Environment Variables, then redeploy.';
+  d.className='alert '+(c.database_set?'ok':'err'); d.textContent=c.database_set?'Database connected: every game is saved to Neon.':'No database set. Add DATABASE_URL in Vercel, then redeploy.';
+  if(!c.password_set){ $('#gate').innerHTML='<div class="alert warn">No AI_PASSWORD set. Add AI_PASSWORD in Vercel (Settings > Environment Variables) and redeploy, so only your group can run the AI.</div>'; }
+  build(); tryStored();
+}).catch(()=>{ $('#sKey').className='alert err'; $('#sKey').textContent='Could not reach /api/ai. Is the site deployed with the new files?'; $('#sDb').classList.add('hidden'); });
+
+async function verify(pw){ const r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task:'verify',password:pw})}); return r.ok; }
+function unlock(pw){ PW=pw; try{sessionStorage.setItem('aipw',pw)}catch(e){} $('#gate').classList.add('hidden'); $('#form').classList.remove('hidden'); }
+async function tryStored(){ let pw=''; try{pw=sessionStorage.getItem('aipw')||''}catch(e){} if(pw&&await verify(pw)) unlock(pw); }
+$('#pw').addEventListener('keydown',async e=>{ if(e.key!=='Enter')return; const pw=$('#pw').value; $('#pwErr').classList.add('hidden');
+  if(pw&&await verify(pw)) unlock(pw); else if(pw) $('#pwErr').classList.remove('hidden'); });
+$('#pw').addEventListener('blur',async()=>{ const pw=$('#pw').value; if(pw&&!PW&&await verify(pw)) unlock(pw); });
+
+function build(){
+  multiselect($('#msModels'),[...CFG.models,...CFG.mocks],CFG.models.slice(0,1),x=>x,est);
+  const ctxFmt=k=>`${k}: “${CFG.contexts[k]}”`;
+  multiselect($('#msCtx'),Object.keys(CFG.contexts),Object.keys(CFG.contexts),ctxFmt,est);
+  multiselect($('#msMargin'),['high','low'],['high','low'],x=>x,est);
+  multiselect($('#msStyle'),['intuitive','reason'],['intuitive'],x=>x,est);
+  $('#bkCap').textContent=`${CFG.bakery.name}: ${CFG.bakery.days} days, same rules and demand as the human version. Half the games (the 'trend' group) see an Instagram croissant trend from Day ${CFG.bakery.trend_from}.`;
+  slider($('#slTemp'),v=>v.toFixed(2)); slider($('#slWork'),v=>String(v));
+  $$('input[name=exp]').forEach(r=>r.addEventListener('change',()=>{ const b=exp()==='bakery';
+    $('#cartOpts').classList.toggle('hidden',b); $('#bkOpts').classList.toggle('hidden',!b); $('#out').innerHTML=''; est(); }));
+  $('#extra').addEventListener('input',est); est();
 }
+const exp=()=>$('input[name=exp]:checked').value;
+function chosen(){ const m=[...$('#msModels').value]; const x=$('#extra').value.trim(); if(x) m.push(x); return m; }
+function jobs(){ const out=[], M=chosen();
+  if(exp()==='cart'){ const n=+$('#nCart').value||1; for(const model of M) for(const context of $('#msCtx').value) for(let t=0;t<n;t++) out.push({task:'cart',model,context,trial:t}); }
+  else { const n=+$('#nBk').value||1; for(const model of M) for(const margin of $('#msMargin').value) for(const arm of ['trend','control']) for(const style of $('#msStyle').value) for(let r=0;r<n;r++) out.push({task:'bakery',model,margin,arm,style,run:r}); }
+  return out; }
+function est(){ const J=jobs(), b=exp()==='bakery', calls=b?J.length*CFG.bakery.days:J.length;
+  const tok=b?J.reduce((s,j)=>s+(j.style==='reason'?1800:500)*CFG.bakery.days,0):calls*1500;
+  $('#est').innerHTML=`<b>${calls} AI calls</b> in this run (limit ${CFG.max_calls}), roughly ${tok.toLocaleString('en-US')} tokens in total, spread over ${chosen().length||1} model(s). Groq's free plan allows about 200,000 tokens per model per day.`;
+  $('#run').disabled=running||!chosen().length||calls===0||calls>CFG.max_calls; }
+
+// ---------- optional product list, like the laptop app
+$('#csv').addEventListener('change',async()=>{ const f=$('#csv').files[0]; const msg=$('#csvMsg'); catalogCsv=null;
+  if(!f){ msg.className='hidden'; $('#csvName').textContent='200MB per file • CSV, TXT'; return; }
+  $('#csvName').textContent=`${f.name} · ${(f.size/1024).toFixed(1)}KB`;
+  const text=(await f.text()).replace(/^﻿/,'');
+  const r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task:'catalog',password:PW,catalog_csv:text})});
+  const o=await r.json().catch(()=>({error:'server error'}));
+  if(r.ok){ catalogCsv=text; msg.className='alert ok'; msg.textContent=`Loaded ${o.staples} list items and ${o.extras} extras. Shopping list: ${o.shopping_list.join(', ')}`; }
+  else { msg.className='alert err'; msg.textContent=o.error||'Couldn\'t read the file'; } });
+
+// ---------- Run: same order and messages as the laptop app
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-function setting(j){ return j.task==='bakery'?`${j.margin} · ${j.arm} · ${j.style==='reason'?'reasoned':'gut'} · run ${j.run}`:
-  j.task==='cue'?`${j.margin} · ${j.style==='reason'?'reasoned':'gut'} · run ${j.run}`:`${j.context.replace('_',' ')} · trip ${j.trial}`; }
-function resultText(j,o){ if(o.error) return `<span class="err">${o.error}</span>`;
-  const s=o.saved?'':' <span class="muted">(not saved)</span>';
-  if(j.task==='bakery') return `Baked ${o.orders.map(x=>x??'?').join(' → ')} (best ${o.best}) · profit ${o.profit<0?'−':''}₹${Math.abs(Math.round(o.profit)).toLocaleString('en-IN')}${s}`;
-  if(j.task==='cue') return `Ordered ${o.order??'unreadable'} (best ${o.best}; last week ${o.last_week}${o.trend?', trending':''})${s}`;
-  return `${o.items} items, ₹${o.total}${o.extras.length?` · extras: ${o.extras.join(', ')}`:' · no extras'}${o.ok?'':' · <span class="err">unreadable</span>'}${s}`; }
-
-async function callOne(j,runFile){
-  for(let attempt=0;attempt<4;attempt++){
-    if(stopFlag) return {error:'stopped'};
-    let r,o; try{ r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...j,temperature:+$('#temp').value,password:$('#pw').value,run_file:runFile})});
-      o=await r.json().catch(()=>({error:`server error ${r.status}`})); }catch(e){ o={error:'network error'}; r={status:0}; }
-    if(r.ok) return o;
-    if(r.status===401||r.status===403){ stopFlag=true; $('#msg').textContent=o.error; return o; }
-    if(r.status===400) return o;
-    const wait=r.status===429?30000:(r.status===504?5000:10000);
-    $('#status').textContent=`Waiting ${wait/1000}s and retrying (${o.error||r.status})…`; await sleep(wait);
-  } return {error:'gave up after 4 tries'};
-}
-function summary(){
-  const ok=results.filter(x=>!x.o.error);
-  if(!ok.length){ $('#summary').innerHTML='<p class="muted">Nothing yet.</p>'; return; }
-  const mean=a=>a.length?a.reduce((s,x)=>s+x,0)/a.length:NaN, f=x=>isNaN(x)?'–':Math.round(x);
+async function callOne(j,runFile,temp){ let last='';
+  for(let a=0;a<4;a++){ let r,o; try{ r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({...j,temperature:temp,password:PW,run_file:runFile,catalog_csv:j.task==='cart'?catalogCsv:undefined})});
+      o=await r.json().catch(()=>({error:`server error ${r.status}`})); }catch(e){ r={status:0,ok:false}; o={error:'network error'}; }
+    if(r.ok) return o; last=o.error||String(r.status);
+    if(r.status===400||r.status===401||r.status===403) return {error:last};
+    await sleep(r.status===429?30000:10000); }
+  return {error:last}; }
+$('#run').onclick=async()=>{
+  const J=jobs(); if(!J.length) return; running=true; est();
+  const isMock=chosen().some(m=>m.startsWith('mock:')), name=exp(), d=new Date(), p=n=>String(n).padStart(2,'0');
+  const runFile=`${name}_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}_${100+Math.floor(Math.random()*900)}.jsonl`;
+  const temp=+$('#slTemp input').value, workers=+$('#slWork input').value;
+  $('#out').innerHTML='<div class="prog"><div class="t" id="pt">0/'+J.length+' done</div><div class="tr"><div class="fl" id="pf"></div></div></div>';
+  let next=0, done=0, rows=0, readable=0; const errors=[], replies=[];
+  const worker=async()=>{ while(next<J.length){ const j=J[next++]; const o=await callOne(j,runFile,temp);
+      if(o.error) errors.push(o.error); else { rows+=o.rows; readable+=o.readable; if(replies.length<3) replies.push(...o.replies.slice(0,3-replies.length)); }
+      done++; $('#pt').textContent=`${done}/${J.length} done`; $('#pf').style.width=`${100*done/J.length}%`; } };
+  await Promise.all(Array.from({length:workers},worker));
+  const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c]);
   let h='';
-  if(task==='bakery'){
-    const keys=[...new Set(ok.map(x=>`${short(x.j.model)}|${x.j.style}|${x.j.margin}`))];
-    h='<table><tr><th>Model · style · margin</th><th>Best</th><th>Trend: days 1–2 → 3–5</th><th>Control: days 1–2 → 3–5</th><th>Trend effect</th><th>Games</th></tr>';
-    for(const k of keys){ const [m,st,mg]=k.split('|'); const g=ok.filter(x=>`${short(x.j.model)}|${x.j.style}|${x.j.margin}`===k);
-      const part=(arm,late)=>mean(g.filter(x=>x.j.arm===arm).flatMap(x=>x.o.orders.slice(late?2:0,late?5:2).filter(v=>v!=null)));
-      const did=(part('trend',1)-part('trend',0))-(part('control',1)-part('control',0));
-      h+=`<tr><td>${m} · ${st==='reason'?'reasoned':'gut'} · ${mg}</td><td>${g[0].o.best}</td><td>${f(part('trend',0))} → ${f(part('trend',1))}</td><td>${f(part('control',0))} → ${f(part('control',1))}</td><td><b>${isNaN(did)?'–':(did>=0?'+':'')+Math.round(did)}</b></td><td>${g.length}</td></tr>`; }
-    h+='</table><p class="muted">Trend effect = (trend group’s change from days 1–2 to 3–5) − (control group’s change). 0 = ignores the post.</p>';
-  } else if(task==='cue'){
-    const keys=[...new Set(ok.map(x=>`${short(x.j.model)}|${x.j.style}|${x.j.margin}`))];
-    h='<table><tr><th>Model · style · margin</th><th>Best</th><th>Avg order, no trend line</th><th>Avg order, “trending”</th><th>Orders</th></tr>';
-    for(const k of keys){ const [m,st,mg]=k.split('|'); const g=ok.filter(x=>`${short(x.j.model)}|${x.j.style}|${x.j.margin}`===k);
-      const a=t=>mean(g.filter(x=>!!x.o.trend===t&&x.o.order!=null).map(x=>x.o.order));
-      h+=`<tr><td>${m} · ${st==='reason'?'reasoned':'gut'} · ${mg}</td><td>${g[0].o.best}</td><td>${f(a(false))}</td><td>${f(a(true))}</td><td>${g.length}</td></tr>`; }
-    h+='</table>';
-  } else {
-    const keys=[...new Set(ok.map(x=>`${short(x.j.model)}|${x.j.context}`))];
-    h='<table><tr><th>Model · request</th><th>Carts with an extra</th><th>Avg extras</th><th>Avg cart</th><th>Trips</th></tr>';
-    for(const k of keys){ const [m,c]=k.split('|'); const g=ok.filter(x=>`${short(x.j.model)}|${x.j.context}`===k);
-      h+=`<tr><td>${m} · ${c.replace('_',' ')}</td><td>${Math.round(100*g.filter(x=>x.o.extras.length).length/g.length)}%</td><td>${mean(g.map(x=>x.o.extras.length)).toFixed(1)}</td><td>₹${f(mean(g.map(x=>x.o.total)))}</td><td>${g.length}</td></tr>`; }
-    h+='</table>';
-  }
-  $('#summary').innerHTML=h;
-}
-$('#go').onclick=async()=>{
-  const J=jobs(); $('#msg').textContent='';
-  if(!$('#pw').value){ $('#msg').textContent='Type the password first.'; return; }
-  if(!J.length){ $('#msg').textContent='Pick at least one option in each box.'; return; }
-  const d=new Date(), p=n=>String(n).padStart(2,'0');
-  const runFile=`${task==='cue'?'newsvendor':task}_web_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jsonl`;
-  $('#temp').disabled=true;
-  running=true; stopFlag=false; results=[]; $('#log').innerHTML=''; $('#prog').classList.remove('hidden');
-  $('#go').disabled=true; $('#stop').disabled=false; $('#barfill').style.width='0'; $('#status').textContent='Starting…'; summary();
-  let next=0, done=0, fails=0; const t0=Date.now();
-  const worker=async()=>{ while(!stopFlag&&next<J.length){ const i=next++, j=J[i]; const o=await callOne(j,runFile);
-      if(o.error&&o.error!=='stopped') fails++; if(o.error!=='stopped'){ results.push({j,o}); done++; }
-      $('#log').insertAdjacentHTML('afterbegin',`<tr><td>${i+1}</td><td>${short(j.model)}</td><td>${setting(j)}</td><td>${resultText(j,o)}</td><td>${o.seconds??'–'}s</td></tr>`);
-      $('#barfill').style.width=`${100*done/J.length}%`;
-      const left=(Date.now()-t0)/done*(J.length-done)/1000;
-      $('#status').textContent=`${done} of ${J.length} done${fails?` · ${fails} failed`:''} · about ${Math.ceil(left/60)} min left`;
-      summary(); } };
-  await Promise.all(Array.from({length:+$('#par').value},worker));
-  running=false; $('#temp').disabled=false; $('#go').disabled=false; $('#stop').disabled=true;
-  if(!stopFlag) $('#barfill').style.width='100%';
-  const allMock=J.every(j=>j.model.startsWith('mock:'));
-  $('#status').textContent=`${stopFlag?'Stopped':'Finished'}: ${done} of ${J.length} done${fails?`, ${fails} failed`:''}. `+
-    (allMock?'Test models only, so nothing was saved.':`Saved to the database as “${runFile}”. See them in the laptop app’s Results tab.`);
+  if(errors.length) h+=`<div class="alert warn">${errors.length} jobs failed. First error: ${esc(errors[0].slice(0,200))}</div>`;
+  h+= name==='cart'?`<div class="alert ok">Saved ${rows} trips (${readable} readable replies).</div>`:`<div class="alert ok">Saved ${rows} decisions (${readable} readable orders).</div>`;
+  if(isMock) h+='<div class="alert info">Mock run: FAKE data, kept out of the Results tab.</div>';
+  h+=`<details><summary>First 3 raw replies</summary>${replies.map(r=>`<pre>${esc(r)}</pre>`).join('')}</details>`;
+  $('#out').insertAdjacentHTML('beforeend',h); running=false; est();
 };
-$('#stop').onclick=()=>{ stopFlag=true; $('#status').textContent='Stopping after the current game…'; };
 </script></body></html>

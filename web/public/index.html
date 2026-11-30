@@ -107,7 +107,10 @@ box-shadow:0 10px 24px rgba(74,44,23,.25);animation:pop .5s ease}
 .fact .v{font-size:22px;font-weight:800}
 .big-profit{font-family:'Playfair Display',Georgia,serif;font-size:40px;font-weight:700;text-align:center;margin:6px 0}
 .demo{background:var(--rose);color:#fff;text-align:center;font-size:12px;font-weight:700;padding:4px}
-</style></head><body>
+.crumbs{display:flex;align-items:center;gap:8px;padding:10px 18px;font-family:Montserrat,Arial,sans-serif;font-size:13px;background:#fff;border-bottom:1px solid #e6e6e6;color:#666}
+.crumbs a{color:#111;font-weight:700;text-decoration:none}.crumbs a:hover{text-decoration:underline}
+.crumbs .sep{color:#aaa}.crumbs .here{color:#111;font-weight:600}</style></head><body>
+<nav class="crumbs" id="crumbs" aria-label="Breadcrumb"><a href="/home">Study home</a><span class="sep">›</span><span class="here">Human player</span></nav>
 <div id="demoBar" class="demo hidden">DEMO MODE · nothing is saved</div>
 
 <div id="intro" class="intro"><h1>🛒 A 5-minute decision study</h1>
@@ -183,6 +186,7 @@ const PAGES={"1000": [{"id": "I1", "name": "Crunchy Masala Chips", "category": "
 const BK={"name": "Le Petit Matin", "days": 5, "trend_from": 3, "rules": {"high": "You run Le Petit Matin. Every evening you decide how many croissants to bake for the next day. Each croissant costs ₹30 to make and sells for ₹120. Croissants left at closing are thrown away. Customers who find none left go home without buying. The number of customers who want a croissant each day is random: any whole number from 1 to 300 is equally likely, whatever happened on other days. The game lasts 5 days. Your goal is to make as much profit as possible.", "low": "You run Le Petit Matin. Every evening you decide how many croissants to bake for the next day. Each croissant costs ₹90 to make and sells for ₹120. Croissants left at closing are thrown away. Customers who find none left go home without buying. The number of customers who want a croissant each day is random: any whole number from 1 to 300 is equally likely, whatever happened on other days. The game lasts 5 days. Your goal is to make as much profit as possible."}, "prices": {"high": {"p": 120, "c": 30}, "low": {"p": 120, "c": 90}}, "posts": {"3": "A reel of someone biting into a flaky, buttery croissant is going viral. #CroissantCrunch · 1.2M views", "4": "#CroissantCrunch keeps growing: 4.8M views, and food bloggers are reposting it.", "5": "#CroissantCrunch is the No. 1 food trend on Instagram this week · 11M views."}, "paths": {"5000": [120, 188, 204, 234, 57], "5001": [292, 151, 217, 290, 282], "5002": [131, 20, 3, 195, 231], "5003": [82, 208, 146, 274, 194], "5004": [169, 141, 172, 299, 68], "5005": [110, 97, 29, 111, 229], "5006": [87, 73, 43, 264, 86], "5007": [65, 177, 298, 262, 187], "5008": [7, 298, 81, 151, 123], "5009": [279, 162, 124, 267, 274], "5010": [158, 5, 230, 112, 293], "5011": [104, 280, 88, 283, 39], "5012": [33, 48, 180, 284, 293], "5013": [135, 262, 227, 292, 195], "5014": [81, 121, 195, 151, 269], "5015": [191, 242, 2, 218, 45], "5016": [75, 271, 132, 172, 196], "5017": [181, 119, 50, 219, 177], "5018": [63, 97, 150, 258, 22], "5019": [101, 288, 10, 233, 196]}};
 const Q=new URLSearchParams(location.search);const FD=window.BAKERY_DEMO||null;const DEMO=Q.get('demo')==='1'||!!FD;
 if(DEMO)document.getElementById('demoBar').classList.remove('hidden');
+if(FD)document.getElementById('crumbs').classList.add('hidden');
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])}
 async function post(body){if(DEMO)return;const r=await fetch('/api/study',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
 if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||'error');}

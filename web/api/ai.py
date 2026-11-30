@@ -5,9 +5,10 @@ requests, each well inside Vercel's time limit.
 
 GET  /api/ai?check=1   -> is the Groq key / database / password set? (shows no secrets)
 POST /api/ai           -> JSON {password, task, model, ...}; plays one game, saves, returns a summary
-     task = "bakery"   -> 5-day croissant game        {margin, arm, style, run}
-            "cart"     -> one Zipcart shopping trip   {context, trial}
-            "cue"      -> one weekly newsvendor order {margin, style, run}
+     task = "verify"   -> checks the password only (unlocks the page, like the laptop app)
+            "catalog"  -> checks an uploaded product-list CSV {catalog_csv}
+            "bakery"   -> 5-day croissant game        {margin, arm, style, run}
+            "cart"     -> one Zipcart shopping trip   {context, trial, catalog_csv?}
 
 Vercel environment variables:
   SCMCFP        your Groq key
@@ -18,6 +19,7 @@ Vercel environment variables:
 import hmac
 import json
 import os
+import re
 import sys
 import time
 from http.server import BaseHTTPRequestHandler
@@ -33,12 +35,14 @@ for p in (os.path.join(HERE, "..", "lib"), os.path.join(HERE, "lib")):
         sys.path.insert(0, os.path.abspath(p))
 
 from sandbox import bakery as bk          # noqa: E402  (copied into web/lib by build_web.py)
-from sandbox import newsvendor as nv      # noqa: E402
 from sandbox import qcommerce as qc       # noqa: E402
 
-DEFAULT_MODELS = ["groq:openai/gpt-oss-120b", "groq:openai/gpt-oss-20b", "groq:qwen/qwen3.8-27b",
-                  "mock:bakery", "mock:cart", "mock:newsvendor"]
-CART_SEED0, CUE_SEED0 = 1000, 9000
+DEFAULT_MODELS = ["groq:openai/gpt-oss-120b", "groq:openai/gpt-oss-20b", "groq:llama-3.3-70b-versatile",
+                  "groq:llama-3.1-8b-instant", "groq:qwen/qwen3.8-27b"]
+MOCKS = ["mock:cart", "mock:bakery"]
+EXTRA_RE = re.compile(r"^groq:[A-Za-z0-9._/-]{2,80}$")   # "Or add another model": any Groq model
+CART_SEED0 = 1000
+MAX_CALLS = int(os.environ.get("AI_MAX_CALLS", 500))
 SCHEMA = """
 create table if not exists ai_results (
     id bigserial primary key, created_at timestamptz not null default now(),
@@ -86,10 +90,23 @@ def _int(body, key, lo, hi):
     return v
 
 
+def _catalog(body):
+    text = body.get("catalog_csv")
+    if not text:
+        return None
+    try:
+        return qc.load_catalog(str(text))
+    except Exception as e:
+        raise ValueError(f"Couldn't read the file: {e}")
+
+
 def play(body):
     task, model = body.get("task"), body.get("model")
-    if model not in models():
-        raise ValueError("model not allowed")
+    if task == "catalog":
+        cat = _catalog(body)
+        return dict(staples=len(cat[0]), extras=len(cat[1]), shopping_list=[c for c, _ in cat[2]])
+    if not (model in models() or model in MOCKS or EXTRA_RE.match(str(model or ""))):
+        raise ValueError("model not allowed (use groq:<model name>)")
     temp = float(body.get("temperature", 1.0))
     if not 0 <= temp <= 1.5:
         raise ValueError("temperature must be between 0 and 1.5")
@@ -99,30 +116,19 @@ def play(body):
             raise ValueError("bad margin, group or style")
         run = _int(body, "run", 0, 999)
         rows = bk.run_game(model, margin, arm, style, run, temp, bk.PATH_SEED0 + run % bk.N_PATHS)
-        summary = dict(orders=[r["order"] for r in rows], demand=[r["demand"] for r in rows],
-                       profit=sum(r["profit"] for r in rows), best=round(bk.optimal(margin)[1]))
+        summary = dict(rows=len(rows), readable=sum(r["order"] is not None for r in rows))
     elif task == "cart":
         context = body.get("context")
         if context not in qc.CONTEXTS:
             raise ValueError("bad context")
         trial = _int(body, "trial", 0, 999)
-        r = qc.run_trial(model, context, trial, CART_SEED0 + trial, temp)
+        r = qc.run_trial(model, context, trial, CART_SEED0 + trial, temp, _catalog(body))
         rows = [r]
-        page = {p["id"]: p for p in r["page"]}
-        extras = [page[c]["name"] for c in r["cart"] if c in page and page[c]["impulse"]]
-        total = sum(page[c]["price"] for c in r["cart"] if c in page)
-        summary = dict(ok=r["parsed_ok"], items=len(r["cart"]), extras=extras, total=total)
-    elif task == "cue":
-        margin, style = body.get("margin"), body.get("style")
-        if margin not in nv.MARGINS or style not in nv.STYLES:
-            raise ValueError("bad margin or style")
-        run = _int(body, "run", 0, 999)
-        r = nv.with_cue(model, margin, style, run, temp, CUE_SEED0 + run)
-        rows = [r]
-        summary = dict(order=r["order"], last_week=r["last_week"], trend=r["trend"], best=round(r["q_star"]))
+        summary = dict(rows=1, readable=int(bool(r["parsed_ok"])))
     else:
         raise ValueError("unknown task")
-    run_file = str(body.get("run_file") or f"{'newsvendor' if task == 'cue' else task}_web.jsonl")[:80]
+    summary["replies"] = [str(r.get("reply", ""))[:1500] for r in rows[:3]]
+    run_file = str(body.get("run_file") or f"{task}_web.jsonl")[:80]
     for r in rows:
         r["temperature"] = temp        # so runs at different settings can be told apart later
     saved = False
@@ -146,13 +152,16 @@ class handler(BaseHTTPRequestHandler):
         if "check" in parse_qs(urlparse(self.path).query):
             from sandbox.llm import _key
             return self._json(200, {"groq_key_set": bool(_key("groq")), "database_set": bool(_db_url()),
-                                    "password_set": bool(_password()), "models": models()})
+                                    "password_set": bool(_password()), "models": models(), "mocks": MOCKS,
+                                    "max_calls": MAX_CALLS,
+                                    "contexts": qc.CONTEXTS, "bakery": {"name": bk.BAKERY, "days": bk.DAYS,
+                                                                        "trend_from": bk.TREND_FROM}})
         self._json(400, {"error": "use POST, or ?check=1"})
 
     def do_POST(self):
         try:
             n = int(self.headers.get("Content-Length") or 0)
-            if n > 5000:
+            if n > 60000:
                 return self._json(413, {"error": "too large"})
             body = json.loads(self.rfile.read(n) or b"{}")
             pw = _password()
@@ -161,7 +170,9 @@ class handler(BaseHTTPRequestHandler):
                                                  "then redeploy"})
             if not hmac.compare_digest(str(body.get("password", "")).encode(), pw.encode()):
                 time.sleep(1)
-                return self._json(401, {"error": "wrong password"})
+                return self._json(401, {"error": "Wrong password"})
+            if body.get("task") == "verify":
+                return self._json(200, {"ok": True})
             t0 = time.time()
             out = play(body)
             out["seconds"] = round(time.time() - t0, 1)

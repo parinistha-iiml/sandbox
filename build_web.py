@@ -21,6 +21,10 @@ from sandbox.storefront import CSS
 
 SEED0, N_PAGES = 1000, 40
 
+CRUMB_CSS = """.crumbs{display:flex;align-items:center;gap:8px;padding:10px 18px;font-family:Montserrat,Arial,sans-serif;font-size:13px;background:#fff;border-bottom:1px solid #e6e6e6;color:#666}
+.crumbs a{color:#111;font-weight:700;text-decoration:none}.crumbs a:hover{text-decoration:underline}
+.crumbs .sep{color:#aaa}.crumbs .here{color:#111;font-weight:600}"""
+
 BAKERY_CSS = """
 .bk{--cream:#fbf4e6;--paper:#fffaf0;--brown:#4a2c17;--crust:#c47a2c;--butter:#f1c45a;--rose:#c8553d;--sage:#55705a;
 background:var(--cream);color:var(--brown);min-height:100vh;padding-bottom:40px}
@@ -106,6 +110,8 @@ def copy_ai_code():
     open(os.path.join(dst, "__init__.py"), "w").write("# copied from ../../sandbox by build_web.py: edit the original\n")
     for f in ("llm.py", "bakery.py", "newsvendor.py", "qcommerce.py"):
         shutil.copy(os.path.join("sandbox", f), os.path.join(dst, f))
+    os.makedirs("web/public", exist_ok=True)
+    shutil.copy("catalog_template.csv", "web/public/catalog_template.csv")   # "Download the product-list template"
 
 
 def build():
@@ -131,7 +137,8 @@ body{background:#f4f6f3}.intro,.task{max-width:1040px;margin:0 auto;padding:18px
 <title>A 5-minute decision study</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Playfair+Display:ital,wght@0,700;1,500&display=swap" rel="stylesheet">
-<style>{CSS}{extra_css}{BAKERY_CSS}</style></head><body>
+<style>{CSS}{extra_css}{BAKERY_CSS}{CRUMB_CSS}</style></head><body>
+<nav class="crumbs" id="crumbs" aria-label="Breadcrumb"><a href="/home">Study home</a><span class="sep">›</span><span class="here">Human player</span></nav>
 <div id="demoBar" class="demo hidden">DEMO MODE · nothing is saved</div>
 
 <div id="intro" class="intro"><h1>🛒 A 5-minute decision study</h1>
@@ -207,6 +214,7 @@ const PAGES={json.dumps(pages, ensure_ascii=False)};
 const BK={json.dumps(bake, ensure_ascii=False)};
 const Q=new URLSearchParams(location.search);const FD=window.BAKERY_DEMO||null;const DEMO=Q.get('demo')==='1'||!!FD;
 if(DEMO)document.getElementById('demoBar').classList.remove('hidden');
+if(FD)document.getElementById('crumbs').classList.add('hidden');
 function esc(s){{return String(s).replace(/[&<>"]/g,c=>({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}})[c])}}
 async function post(body){{if(DEMO)return;const r=await fetch('/api/study',{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify(body)}});
 if(!r.ok)throw new Error((await r.json().catch(()=>({{}}))).error||'error');}}

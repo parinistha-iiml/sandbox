@@ -30,7 +30,11 @@ class Handler(study.handler):
     def do_GET(self):
         if self.path.startswith("/api/study"):
             return super().do_GET()
-        data = open(INDEX, "rb").read()
+        name = self.path.split("?")[0].strip("/").removesuffix(".html") or "index"
+        page = os.path.join(HERE, "web", "public", name + ".html")
+        if name not in ("index", "home", "ai") or not os.path.exists(page):
+            page = INDEX
+        data = open(page, "rb").read()
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(data)))
@@ -49,5 +53,6 @@ class Handler(study.handler):
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
     print(f"Study page: http://localhost:{port}   (bakery only: http://localhost:{port}/?task=bakery)")
+    print(f"Study home: http://localhost:{port}/home   (the AI player page needs the website; it runs on Vercel)")
     print("Saving to the database." if HAS_DB else "No DATABASE_URL: NOTHING IS SAVED (demo only).")
     ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
